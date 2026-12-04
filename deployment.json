@@ -1,0 +1,194 @@
+{
+  "project": "BidGuard",
+  "track": "Every Second Counts",
+  "deployer": "0x755A0Cc89D400c1A08B2549c0CF8b72792E8864A",
+  "contracts": {
+    "AuctionHouse": {
+      "chain": "Base Sepolia",
+      "chainId": 84532,
+      "address": "0xDeedfc8fC9b3B698a1a3bBc5793C5Bd1fb15fC3C",
+      "deploy_tx": "0x1240cc7874b928fbcb8dd145a396613fd87302366630e54e5342a5cd52cf2ddc"
+    },
+    "BidVault": {
+      "chain": "Base Sepolia",
+      "chainId": 84532,
+      "address": "0x2c444D58E147d37d16FE5Ab8c2ABBC657ECbF168",
+      "deploy_tx": "0xa930d28928ccfe531eb78858a17a2b36eba4ffe6dffcfe152e214deabe69a994"
+    },
+    "BidGuardReactive": {
+      "chain": "Reactive Lasna",
+      "chainId": 5318007,
+      "address": "0xb454Cb941D40dc12DAfBdAAb0fA25af7f9C8e991",
+      "deploy_tx": "0xe7a6fa39a7c79cde3c35686b662266173949d11bafe8468265349be7b7f0f856",
+      "constructor_value_lreact": "0.05"
+    },
+    "BidExecutor": {
+      "chain": "Base Sepolia",
+      "chainId": 84532,
+      "address": "0x9Aa3f74a3d492ECFd6C1517DDb51C63c5c27E3a5",
+      "deploy_tx": "0xff9d386e2b95da51adb2a6812a6b6d38a334040e85321d09e9f79555bb86140b",
+      "callback_proxy": "0x476F44b11F5C942c58f4c8E3d0300E5710743585"
+    }
+  },
+  "preflight": {
+    "base_eth_wei": "8272072480510515",
+    "lasna_lreact_wei": "141543000000000000"
+  },
+  "faucet_lreact": {
+    "contract_base_sepolia": "0x2afaFD298b23b62760711756088F75B7409f5967",
+    "tx": "0x65a943406729e2eb94322ce7ba740c7b58a9a3b1c5a6db0a81cca121f98c7a70",
+    "sent_eth": "0.0012",
+    "method": "request(address)",
+    "lasna_balance_after_wei": "201543000000000000",
+    "topup_tx": "0xdc639c648ea2c1a048d07473870522a44f210591c8916fac46ae47e97efdc017",
+    "topup_sent_eth": "0.0006"
+  },
+  "wiring": {
+    "vault_setExecutor_tx": "0xdcc222f6d2380c1adc78240abfadf1be7c5cc784231b48a3bde0150cdcac709c",
+    "auction_setBidAgent_tx": "0x5b74f10a295d75955df0e0a6ec7b98978d96c915ef247784c585a75ec0adf119",
+    "reactive_setRecipient_tx": "0x2abcd572a12a72232d0a483177c579a6f2301f93bb0435698a8b30d8ea731bd0"
+  },
+  "funding": {
+    "executor_depositTo_tx": "0x194ac4c734fb94dc36a05d3c750854a7ad28f573af405be7fab2f2c0eabde21f",
+    "executor_depositTo_eth": "0.0005",
+    "reactive_depositTo_tx": "0x0ebbd00dbffa607eadf7283b21cc55b41bf0e668ea9f504e07bd57d778fcaacc",
+    "reactive_depositTo_lreact": "0.04",
+    "executor_reserves_wei": "500000000000000",
+    "reactive_reserves_wei": "40000000000000000",
+    "reactive_balance_wei": "50000000000000000",
+    "reactive_coverage_wei": "90000000000000000"
+  },
+  "rival_wallet": "0x9C43b50B3C2e86aC8d50C7D826C4CeeBDAE70BF0",
+  "rival_funding_tx": "0x98fa864b536be3695416a134fe416bb1f871b2c382fae6acb070ae1f607c2363",
+  "rival_funding_eth": "0.002",
+  "setup": {
+    "budget_deposit_tx": "0x56ec396ffd732ff069c1f105abcf6a89faabb19bbdae0e341b716b2af7145289",
+    "budget_deposit_eth": "0.0012",
+    "setCap_tx": "0x835ef59a9f5e9a35873fcb8f1339875a90faf26fef3582e4d238b99bf2cbbf98",
+    "cap_eth": "0.0005"
+  },
+  "loops": [
+    {
+      "loop": 1,
+      "rival_bid_tx": "0x0c064e61e5f92a445082c1f35bcb7e7f9cd0cf251a55e2efae676765b2aad22a",
+      "rival_amount_wei": "100000000000000",
+      "rival_block": 67152098,
+      "rival_ts": 1796352288,
+      "lasna_from": 9901015,
+      "reactive_tx": "0xb3cfa7d9f3eaebcdd97b3f1a380c017dad4f8993dbce408bde75af6f80f8b896",
+      "poll_wall_seconds": 3.7,
+      "callback_tx": "0xa21812025e002e809cd38ef9289720b0be0c3dbe8bf4f58243dbcde8a90cc432",
+      "callback_block": 67152107,
+      "callback_ts": 1796352290,
+      "latency_seconds_block_ts": 2,
+      "outcome": "AutoBidPlaced",
+      "outcome_args": {
+        "user": "0x755A0Cc89D400c1A08B2549c0CF8b72792E8864A",
+        "amount": "150000000000000",
+        "rivalAmount": "100000000000000"
+      }
+    },
+    {
+      "loop": 2,
+      "rival_bid_tx": "0x86e774bffa064d4bcdcb388d256a23ddd5911978343a62d169521b60e0419b93",
+      "rival_amount_wei": "200000000000000",
+      "rival_block": 67152142,
+      "rival_ts": 1796352297,
+      "lasna_from": 9901024,
+      "reactive_tx": "0x3f58110e1a42a5a00727720a3707c050d9437a2ad34f18ac8cda00e6662fe453",
+      "poll_wall_seconds": 3.7,
+      "callback_tx": "0x622c0116d8bfaf738eec6f3c1a636769e039348cf07b4f6573a1359eb3293a03",
+      "callback_block": 67152150,
+      "callback_ts": 1796352298,
+      "latency_seconds_block_ts": 1,
+      "outcome": "AutoBidPlaced",
+      "outcome_args": {
+        "user": "0x755A0Cc89D400c1A08B2549c0CF8b72792E8864A",
+        "amount": "250000000000000",
+        "rivalAmount": "200000000000000"
+      }
+    },
+    {
+      "loop": 3,
+      "rival_bid_tx": "0x7ae8c6bb656b0f8852ed8f48597121d1acdc38ef1e4bbbe6b183837e94b07a34",
+      "rival_amount_wei": "500000000000000",
+      "rival_block": 67152184,
+      "rival_ts": 1796352305,
+      "lasna_from": 9901032,
+      "reactive_tx": "0xd5ae36b0f2f4b075a10ea54fa1a2c4a083f699a4669468310938bf17bf149f3c",
+      "poll_wall_seconds": 3.8,
+      "callback_tx": "0xc2e71b812b1ab45277a165797744be5a70a748bedd79207a02972a8ee84e6b4a",
+      "callback_block": 67152193,
+      "callback_ts": 1796352307,
+      "latency_seconds_block_ts": 2,
+      "outcome": "AutoBidSkipped",
+      "outcome_args": {
+        "user": "0x755A0Cc89D400c1A08B2549c0CF8b72792E8864A",
+        "nextBid": "550000000000000",
+        "cap": "500000000000000",
+        "reason": "exceeds cap"
+      }
+    }
+  ],
+  "final_state": {
+    "highest_bidder": "0x9C43b50B3C2e86aC8d50C7D826C4CeeBDAE70BF0",
+    "highest_bid_wei": "500000000000000",
+    "bid_count": "5",
+    "user_pending_returns_wei": "400000000000000",
+    "user_budget_wei": "800000000000000",
+    "user_cap_wei": "500000000000000",
+    "executor_debt": "0",
+    "executor_reserves": "497284246627889",
+    "reactive_debt": "0",
+    "reactive_reserves": "0",
+    "reactive_lasna_bal": "29378700000000000",
+    "rival_wallet_wei": "1197581281499518",
+    "reactive_coverage": "29378700000000000"
+  },
+  "checks_note": "loops_result.json: 16/16 checks pass after correcting one miscalculated expectation (pending returns 0.0004 ETH, not 0.00015; the loop-3 rival bid also outbid the user's 0.00025 counter-bid). On-chain behavior was correct in all loops.",
+  "sourcify": {
+    "AuctionHouse": {
+      "chainId": 84532,
+      "match": "exact_match",
+      "creationMatch": "exact_match",
+      "runtimeMatch": "exact_match",
+      "job": "96ad24f1-3412-46f9-95c5-e4ad521b8737",
+      "verifiedAt": "2026-12-04T02:45:49Z"
+    },
+    "BidVault": {
+      "chainId": 84532,
+      "match": "exact_match",
+      "creationMatch": "exact_match",
+      "runtimeMatch": "exact_match",
+      "job": "4b08c2d3-d8cd-42f2-bdac-3f562881cfd2",
+      "verifiedAt": "2026-12-04T02:45:34Z"
+    },
+    "BidExecutor": {
+      "chainId": 84532,
+      "match": "exact_match",
+      "creationMatch": "exact_match",
+      "runtimeMatch": "exact_match",
+      "job": "b4620ba4-828c-4042-beba-13374151c581",
+      "verifiedAt": "2026-12-04T02:45:51Z"
+    },
+    "BidGuardReactive": {
+      "chainId": 5318007,
+      "match": "exact_match",
+      "creationMatch": "exact_match",
+      "runtimeMatch": "exact_match",
+      "job": "5b7a217d-a544-43ad-ad4b-250f780e275e",
+      "verifiedAt": "2026-12-04T02:45:52Z"
+    }
+  },
+  "tests": {
+    "forge_test": "40 passed, 0 failed",
+    "suites": {
+      "AuctionHouse": 9,
+      "BidVault": 8,
+      "BidExecutor": 9,
+      "BidGuardReactive": 12,
+      "BidGuardFullLoop": 2
+    }
+  },
+  "phase1_complete": "2026-12-04"
+}

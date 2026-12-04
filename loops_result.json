@@ -1,0 +1,183 @@
+{
+  "project": "BidGuard",
+  "user": "0x755A0Cc89D400c1A08B2549c0CF8b72792E8864A",
+  "rival": "0x9C43b50B3C2e86aC8d50C7D826C4CeeBDAE70BF0",
+  "loops": [
+    {
+      "loop": 1,
+      "rival_bid_tx": "0x0c064e61e5f92a445082c1f35bcb7e7f9cd0cf251a55e2efae676765b2aad22a",
+      "rival_amount_wei": "100000000000000",
+      "rival_block": 67152098,
+      "rival_ts": 1796352288,
+      "lasna_from": 9901015,
+      "reactive_tx": "0xb3cfa7d9f3eaebcdd97b3f1a380c017dad4f8993dbce408bde75af6f80f8b896",
+      "poll_wall_seconds": 3.7,
+      "callback_tx": "0xa21812025e002e809cd38ef9289720b0be0c3dbe8bf4f58243dbcde8a90cc432",
+      "callback_block": 67152107,
+      "callback_ts": 1796352290,
+      "latency_seconds_block_ts": 2,
+      "outcome": "AutoBidPlaced",
+      "outcome_args": {
+        "user": "0x755A0Cc89D400c1A08B2549c0CF8b72792E8864A",
+        "amount": "150000000000000",
+        "rivalAmount": "100000000000000"
+      }
+    },
+    {
+      "loop": 2,
+      "rival_bid_tx": "0x86e774bffa064d4bcdcb388d256a23ddd5911978343a62d169521b60e0419b93",
+      "rival_amount_wei": "200000000000000",
+      "rival_block": 67152142,
+      "rival_ts": 1796352297,
+      "lasna_from": 9901024,
+      "reactive_tx": "0x3f58110e1a42a5a00727720a3707c050d9437a2ad34f18ac8cda00e6662fe453",
+      "poll_wall_seconds": 3.7,
+      "callback_tx": "0x622c0116d8bfaf738eec6f3c1a636769e039348cf07b4f6573a1359eb3293a03",
+      "callback_block": 67152150,
+      "callback_ts": 1796352298,
+      "latency_seconds_block_ts": 1,
+      "outcome": "AutoBidPlaced",
+      "outcome_args": {
+        "user": "0x755A0Cc89D400c1A08B2549c0CF8b72792E8864A",
+        "amount": "250000000000000",
+        "rivalAmount": "200000000000000"
+      }
+    },
+    {
+      "loop": 3,
+      "rival_bid_tx": "0x7ae8c6bb656b0f8852ed8f48597121d1acdc38ef1e4bbbe6b183837e94b07a34",
+      "rival_amount_wei": "500000000000000",
+      "rival_block": 67152184,
+      "rival_ts": 1796352305,
+      "lasna_from": 9901032,
+      "reactive_tx": "0xd5ae36b0f2f4b075a10ea54fa1a2c4a083f699a4669468310938bf17bf149f3c",
+      "poll_wall_seconds": 3.8,
+      "callback_tx": "0xc2e71b812b1ab45277a165797744be5a70a748bedd79207a02972a8ee84e6b4a",
+      "callback_block": 67152193,
+      "callback_ts": 1796352307,
+      "latency_seconds_block_ts": 2,
+      "outcome": "AutoBidSkipped",
+      "outcome_args": {
+        "user": "0x755A0Cc89D400c1A08B2549c0CF8b72792E8864A",
+        "nextBid": "550000000000000",
+        "cap": "500000000000000",
+        "reason": "exceeds cap"
+      }
+    }
+  ],
+  "preflight": {
+    "highest_bidder": "0x0000000000000000000000000000000000000000",
+    "highest_bid_wei": "0",
+    "bid_count": "0",
+    "user_pending_returns_wei": "0",
+    "user_budget_wei": "1200000000000000",
+    "user_cap_wei": "500000000000000",
+    "executor_debt": "0",
+    "executor_reserves": "500000000000000",
+    "reactive_debt": "0",
+    "reactive_reserves": "40000000000000000",
+    "reactive_lasna_bal": "50000000000000000",
+    "rival_wallet_wei": "2000000000000000",
+    "reactive_coverage": "90000000000000000"
+  },
+  "checks": [
+    {
+      "check": "loop 1: AutoBidPlaced amount == 150000000000000",
+      "ok": true,
+      "detail": "{'user': '0x755A0Cc89D400c1A08B2549c0CF8b72792E8864A', 'amount': '150000000000000', 'rivalAmount': '100000000000000'}"
+    },
+    {
+      "check": "loop 1: reactive tx observed",
+      "ok": true,
+      "detail": "0xb3cfa7d9f3eaebcdd97b3f1a380c017dad4f8993dbce408bde75af6f80f8b896"
+    },
+    {
+      "check": "loop 1: latency <= 10 s",
+      "ok": true,
+      "detail": "2"
+    },
+    {
+      "check": "loop 2: AutoBidPlaced amount == 250000000000000",
+      "ok": true,
+      "detail": "{'user': '0x755A0Cc89D400c1A08B2549c0CF8b72792E8864A', 'amount': '250000000000000', 'rivalAmount': '200000000000000'}"
+    },
+    {
+      "check": "loop 2: reactive tx observed",
+      "ok": true,
+      "detail": "0x3f58110e1a42a5a00727720a3707c050d9437a2ad34f18ac8cda00e6662fe453"
+    },
+    {
+      "check": "loop 2: latency <= 10 s",
+      "ok": true,
+      "detail": "1"
+    },
+    {
+      "check": "loop 3: AutoBidSkipped nextBid == 550000000000000 reason == exceeds cap",
+      "ok": true,
+      "detail": "{'user': '0x755A0Cc89D400c1A08B2549c0CF8b72792E8864A', 'nextBid': '550000000000000', 'cap': '500000000000000', 'reason': 'exceeds cap'}"
+    },
+    {
+      "check": "loop 3: reactive tx observed",
+      "ok": true,
+      "detail": "0xd5ae36b0f2f4b075a10ea54fa1a2c4a083f699a4669468310938bf17bf149f3c"
+    },
+    {
+      "check": "loop 3: latency <= 10 s",
+      "ok": true,
+      "detail": "2"
+    },
+    {
+      "check": "final: highest bidder is the rival at 0.0005 ETH",
+      "ok": true,
+      "detail": "0x9C43b50B3C2e86aC8d50C7D826C4CeeBDAE70BF0 500000000000000"
+    },
+    {
+      "check": "final: user budget == 0.0008 ETH (0.0012 - 0.00015 - 0.00025)",
+      "ok": true,
+      "detail": "800000000000000"
+    },
+    {
+      "check": "final: user pending returns == 0.0004 ETH (0.00015 outbid in loop 2 + 0.00025 outbid in loop 3)",
+      "ok": true,
+      "detail": "400000000000000 (expectation corrected post-run: first-run check forgot the loop-3 outbid credit; on-chain behavior was correct)"
+    },
+    {
+      "check": "final: bid count == 5 (3 rival + 2 auto)",
+      "ok": true,
+      "detail": "5"
+    },
+    {
+      "check": "final: executor debt == 0",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "check": "final: reactive debt == 0",
+      "ok": true,
+      "detail": "0"
+    },
+    {
+      "check": "final: exactly 3 CallbackRequested events (one per rival bid, none for own bids)",
+      "ok": true,
+      "detail": "count=3"
+    }
+  ],
+  "final": {
+    "highest_bidder": "0x9C43b50B3C2e86aC8d50C7D826C4CeeBDAE70BF0",
+    "highest_bid_wei": "500000000000000",
+    "bid_count": "5",
+    "user_pending_returns_wei": "400000000000000",
+    "user_budget_wei": "800000000000000",
+    "user_cap_wei": "500000000000000",
+    "executor_debt": "0",
+    "executor_reserves": "497284246627889",
+    "reactive_debt": "0",
+    "reactive_reserves": "0",
+    "reactive_lasna_bal": "29378700000000000",
+    "rival_wallet_wei": "1197581281499518",
+    "reactive_coverage": "29378700000000000"
+  },
+  "reactive_fee_total_wei": "60621300000000000",
+  "reactive_coverage_after_wei": "29378700000000000",
+  "executor_reserves_after_wei": "497284246627889"
+}
