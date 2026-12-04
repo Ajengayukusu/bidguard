@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BidGuard · Second-Fast Auction Guard on Reactive Network</title>
+<meta name="description" content="BidGuard watches a live auction and answers rival bids in about a second, straight from a pre-funded budget, with no bot and no keeper. Powered by a Reactive Network (Omni) reactive contract.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%23a02718'/%3E%3Ccircle cx='16' cy='12' r='7' fill='%23fffdf3'/%3E%3Crect x='14.5' y='18' width='3' height='9' rx='1.5' fill='%23fffdf3'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700;9..144,900&family=Public+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#f4ecd9; --paper2:#efe4c9; --panel:#fffdf3; --panel2:#faf3df;
+    --ink:#221a10; --mut:#6d5f4b; --dim:#96876e;
+    --line:#ddd0b2; --line2:#c9b78d;
+    --red:#a02718; --red-dk:#7c1d12; --amber:#b07d10; --green:#3d6b35;
+    --mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    --sans:'Public Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+    --serif:'Fraunces',Georgia,'Times New Roman',serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;color:var(--ink);font-family:var(--sans);line-height:1.55;-webkit-font-smoothing:antialiased;
+    background:
+      radial-gradient(1100px 500px at 85% -10%,rgba(176,125,16,.10),transparent 60%),
+      radial-gradient(900px 600px at -10% 0%,rgba(160,39,24,.06),transparent 55%),
+      repeating-linear-gradient(180deg,transparent 0 34px,rgba(120,96,50,.045) 34px 35px),
+      linear-gradient(180deg,#f8f2e2,var(--paper) 300px),var(--paper)}
+  ::selection{background:rgba(160,39,24,.22)}
+  a{color:var(--red-dk);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{max-width:1080px;margin:0 auto;padding:26px 22px 64px}
+  /* header */
+  header{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .mark{width:50px;height:50px;flex:none;border-radius:50%;background:var(--red);
+    display:flex;align-items:center;justify-content:center;box-shadow:0 8px 22px rgba(160,39,24,.30),inset 0 0 0 2px rgba(255,253,243,.35)}
+  .wordmark{font-family:var(--serif);font-size:27px;font-weight:900;letter-spacing:-.01em;line-height:1}
+  .wordmark span{color:var(--red)}
+  .wordsub{font-size:11.5px;color:var(--mut);letter-spacing:.16em;text-transform:uppercase;margin-top:4px}
+  .pill{margin-left:auto;display:inline-flex;align-items:center;gap:9px;background:var(--panel);border:1px solid var(--line2);
+    border-radius:999px;padding:8px 15px;font-size:13px;color:var(--mut);box-shadow:0 2px 8px rgba(90,70,30,.08)}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--dim);flex:none}
+  .dot.on{background:var(--green);box-shadow:0 0 10px rgba(61,107,53,.55)}
+  .dot.err{background:var(--red);box-shadow:0 0 10px rgba(160,39,24,.55)}
+  /* lot card */
+  .lot{margin-top:30px;background:var(--panel);border:1px solid var(--line2);border-radius:10px;
+    box-shadow:0 24px 50px rgba(96,74,28,.14),inset 0 0 0 4px var(--panel),inset 0 0 0 5px var(--line);
+    padding:34px 40px 30px;position:relative;overflow:hidden}
+  .lot::before{content:"";position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(520px 200px at 88% 0%,rgba(176,125,16,.10),transparent 65%)}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.24em;text-transform:uppercase;color:var(--red);margin:0 0 10px;position:relative}
+  .lot h1{font-family:var(--serif);font-weight:700;font-size:clamp(30px,4.6vw,46px);line-height:1.06;letter-spacing:-.01em;margin:0;max-width:640px;position:relative}
+  .lot .tagline{margin:12px 0 0;font-size:16px;color:var(--mut);max-width:620px;position:relative}
+  .lot .tagline b{color:var(--ink)}
+  .bidrow{display:flex;align-items:flex-end;gap:26px;flex-wrap:wrap;margin-top:26px;position:relative}
+  .bidnow .k{font-size:11.5px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--mut)}
+  .bidnow .v{font-family:var(--serif);font-weight:900;font-size:clamp(46px,7vw,72px);line-height:1;color:var(--ink);font-variant-numeric:tabular-nums}
+  .bidnow .v small{font-size:.38em;font-weight:700;color:var(--red);letter-spacing:.04em}
+  .bidderbox{font-size:13.5px;color:var(--mut);padding-bottom:10px}
+  .bidderbox .mono{color:var(--ink)}
+  .facts{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin-top:26px;border-top:1px solid var(--line);position:relative}
+  .fact{padding:16px 18px 4px;border-left:1px solid var(--line)}
+  .fact:first-child{border-left:0;padding-left:0}
+  .fact .k{font-size:11px;font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:var(--dim)}
+  .fact .v{font-family:var(--serif);font-size:23px;font-weight:700;margin-top:3px;font-variant-numeric:tabular-nums}
+  .fact .v small{font-size:13px;color:var(--mut);font-weight:600}
+  /* sections */
+  section{margin-top:36px}
+  .sec-head{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+  h2{font-family:var(--serif);font-size:24px;font-weight:700;margin:0;letter-spacing:-.01em}
+  .sec-head .sub{color:var(--mut);font-size:13.5px}
+  .rule{height:3px;background:linear-gradient(90deg,var(--red),var(--line2) 55%,transparent);border-radius:2px;margin:-6px 0 16px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:22px 24px;
+    box-shadow:0 10px 26px rgba(96,74,28,.08)}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  /* guard panel */
+  .kv{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:10px 0;border-bottom:1px dashed var(--line)}
+  .kv:last-child{border-bottom:0}
+  .kv .k{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
+  .kv .v{font-family:var(--serif);font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
+  .kv .v small{font-size:12.5px;color:var(--mut);font-weight:600}
+  .kv .v.mono{font-family:var(--mono);font-size:12.5px;font-weight:500}
+  .steps{list-style:none;margin:0;padding:0;counter-reset:st}
+  .steps li{display:flex;gap:14px;padding:9px 0;border-bottom:1px dashed var(--line)}
+  .steps li:last-child{border-bottom:0}
+  .steps .n{counter-increment:st;flex:none;width:30px;height:30px;border-radius:50%;border:2px solid var(--red);color:var(--red);
+    font-family:var(--serif);font-weight:900;font-size:15px;display:flex;align-items:center;justify-content:center;margin-top:1px}
+  .steps .n::before{content:counter(st)}
+  .steps h3{margin:0;font-size:15.5px;font-weight:700}
+  .steps p{margin:2px 0 0;font-size:13.5px;color:var(--mut)}
+  /* tables */
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th{text-align:left;color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.09em;font-weight:700;padding:9px 10px;border-bottom:2px solid var(--line2)}
+  td{padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+  tbody tr:hover{background:var(--panel2)}
+  tr:last-child td{border-bottom:0}
+  .mono{font-family:var(--mono);font-size:12.5px}
+  .amt{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap;font-family:var(--serif);font-size:16px}
+  .badge{display:inline-block;border-radius:999px;padding:3px 11px;font-size:12px;font-weight:700;white-space:nowrap}
+  .badge.rival{background:rgba(176,125,16,.13);color:#7d5a0a;border:1px solid rgba(176,125,16,.45)}
+  .badge.auto{background:rgba(61,107,53,.12);color:var(--green);border:1px solid rgba(61,107,53,.4)}
+  .badge.skip{background:rgba(160,39,24,.09);color:var(--red-dk);border:1px solid rgba(160,39,24,.4)}
+  .empty,.skel{color:var(--mut);padding:14px 10px;font-size:14px}
+  /* reactions */
+  .react-row{display:flex;gap:18px;align-items:center;padding:16px 4px;border-bottom:1px solid var(--line)}
+  .react-row:last-child{border-bottom:0}
+  .lat{flex:none;text-align:center;min-width:86px}
+  .lat .n{font-family:var(--serif);font-weight:900;font-size:34px;line-height:1;color:var(--red)}
+  .lat .u{font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
+  .react-row .body{flex:1;min-width:0}
+  .react-row .body .t{font-weight:700;font-size:15.5px}
+  .react-row .body .d{font-size:13.5px;color:var(--mut);margin-top:2px}
+  /* loops proof */
+  .loops{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .loop{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 20px;box-shadow:0 10px 26px rgba(96,74,28,.08)}
+  .loop h3{font-family:var(--serif);margin:0 0 2px;font-size:17px;font-weight:700}
+  .loop .lat2{font-family:var(--serif);font-weight:900;color:var(--red);font-size:15px}
+  .loop p{font-size:13.5px;color:var(--mut);margin:6px 0 12px}
+  .loop .hash{font-family:var(--mono);font-size:11px;word-break:break-all;color:var(--mut);margin-top:7px}
+  .loop .hash b{color:var(--ink);font-weight:600}
+  /* contracts */
+  .contracts{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .contract{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:19px 21px;box-shadow:0 10px 26px rgba(96,74,28,.08)}
+  .contract h3{font-family:var(--serif);margin:0 0 2px;font-size:17.5px;font-weight:700}
+  .contract .chain{color:var(--mut);font-size:12.5px;margin-bottom:9px}
+  .contract p.role{font-size:13.5px;color:var(--mut);margin:0 0 12px}
+  .contract .addr{font-family:var(--mono);font-size:11.5px;word-break:break-all;color:var(--ink);background:var(--panel2);
+    border:1px solid var(--line);border-radius:8px;padding:9px 11px;margin-bottom:12px}
+  .chip{display:inline-block;border:1px solid var(--line2);border-radius:999px;padding:5px 13px;font-size:12.5px;color:var(--ink);background:var(--panel);margin-right:7px}
+  .chip:hover{border-color:var(--red);text-decoration:none}
+  .chip.verified{border-color:rgba(61,107,53,.5);color:var(--green)}
+  .userbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+  button{background:var(--red);border:0;color:#fff8ea;font-weight:700;border-radius:8px;padding:9px 18px;cursor:pointer;font-size:13.5px;font-family:var(--sans)}
+  button:hover{background:var(--red-dk)}
+  button:disabled{opacity:.55;cursor:wait}
+  .err{display:none;background:rgba(160,39,24,.08);border:1px solid rgba(160,39,24,.35);color:var(--red-dk);
+    border-radius:8px;padding:11px 14px;font-size:13.5px;margin-bottom:14px}
+  footer{margin-top:44px;padding-top:16px;border-top:1px solid var(--line2);color:var(--mut);font-size:13px;
+    display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between}
+  @media(max-width:820px){
+    .cols,.loops,.contracts{grid-template-columns:1fr}
+    .facts{grid-template-columns:1fr 1fr}
+    .fact{border-left:0;padding-left:0}
+    .lot{padding:26px 22px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="mark" aria-hidden="true">
+      <svg width="26" height="26" viewBox="0 0 32 32" fill="none"><circle cx="16" cy="12" r="7.5" fill="#fffdf3"/><rect x="14.4" y="18" width="3.2" height="10" rx="1.6" fill="#fffdf3"/></svg>
+    </div>
+    <div>
+      <div class="wordmark">Bid<span>Guard</span></div>
+      <div class="wordsub">Second-fast auction guard · Reactive Network</div>
+    </div>
+    <div class="pill"><span class="dot" id="statusDot"></span><span id="statusText">connecting to Base Sepolia</span></div>
+  </header>
+
+  <div class="lot">
+    <p class="eyebrow">Lot 001 · Live auction · Base Sepolia</p>
+    <h1 id="lotName">Loading the lot</h1>
+    <p class="tagline">Fund a budget once, set a maximum bid once. The second a rival bid lands, <b>BidGuard answers it on its own</b>, in about a second, with no bot and no keeper.</p>
+    <div class="bidrow">
+      <div class="bidnow">
+        <div class="k">Current highest bid</div>
+        <div class="v"><span id="stHighBid">…</span> <small>ETH</small></div>
+      </div>
+      <div class="bidderbox">Held by<br><span class="mono" id="stHighBidder">…</span> <span id="stHighBidderTag"></span></div>
+    </div>
+    <div class="facts">
+      <div class="fact"><div class="k">Bids placed</div><div class="v" id="stBidCount">…</div></div>
+      <div class="fact"><div class="k">Minimum next bid</div><div class="v"><span id="stMinNext">…</span> <small>ETH</small></div></div>
+      <div class="fact"><div class="k">Bid step</div><div class="v">0.00005 <small>ETH</small></div></div>
+      <div class="fact"><div class="k">Auction ends</div><div class="v" id="stEndTime" style="font-size:17px;padding-top:5px">…</div></div>
+    </div>
+  </div>
+
+  <section>
+    <div class="sec-head"><h2>The guard</h2><span class="sub">one watched bidder, protected by a reactive contract on Lasna</span></div>
+    <div class="rule"></div>
+    <div class="cols">
+      <div class="card">
+        <div class="kv"><span class="k">Watched bidder</span><span class="v mono" id="gUser">…</span></div>
+        <div class="kv"><span class="k">Budget remaining</span><span class="v"><span id="gBudget">…</span> <small>ETH</small></span></div>
+        <div class="kv"><span class="k">Maximum bid cap</span><span class="v"><span id="gCap">…</span> <small>ETH</small></span></div>
+        <div class="kv"><span class="k">Outbid refunds waiting</span><span class="v"><span id="gReturns">…</span> <small>ETH</small></span></div>
+      </div>
+      <div class="card">
+        <ol class="steps">
+          <li><span class="n"></span><div><h3>Fund once</h3><p>The bidder deposits a budget into BidVault and sets a cap. That is the only setup, ever.</p></div></li>
+          <li><span class="n"></span><div><h3>The chain watches</h3><p>BidGuardReactive on Lasna is subscribed to every BidPlaced event in this auction.</p></div></li>
+          <li><span class="n"></span><div><h3>The answer lands in seconds</h3><p>A callback places the counter-bid from the budget. Past the cap, the guard stands down and records the skip on-chain.</p></div></li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><h2>Guard reactions</h2><span class="sub">every automatic answer, read live from BidExecutor events</span></div>
+    <div class="rule"></div>
+    <div class="err" id="errBox"></div>
+    <div class="card" style="padding-top:8px;padding-bottom:8px">
+      <div id="reactions"><div class="skel">Reading reactions from the chain…</div></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><h2>Bid ledger</h2><span class="sub">every bid in this auction, straight from BidPlaced events</span></div>
+    <div class="rule"></div>
+    <div class="userbar"><button id="refreshBtn" type="button">Refresh live data</button></div>
+    <div class="card" style="padding-top:10px">
+      <table>
+        <thead><tr><th>Time</th><th>Bidder</th><th>Kind</th><th>Amount</th><th>Transaction</th></tr></thead>
+        <tbody id="ledgerBody"><tr><td colspan="5" class="skel">Reading the ledger from the chain…</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><h2>Proven on-chain</h2><span class="sub">three live loops, 4 Dec 2026 · latency from block timestamps</span></div>
+    <div class="rule"></div>
+    <div class="loops">
+      <div class="loop">
+        <h3>Loop 1 · answered <span class="lat2">in 2 s</span></h3>
+        <p>Rival bid 0.0001 ETH. BidGuard countered at 0.00015 ETH from the budget.</p>
+        <div class="hash"><b>Rival bid</b><br><a href="https://base-sepolia.blockscout.com/tx/0x0c064e61e5f92a445082c1f35bcb7e7f9cd0cf251a55e2efae676765b2aad22a" target="_blank" rel="noopener">0x0c064e61e5f92a445082c1f35bcb7e7f9cd0cf251a55e2efae676765b2aad22a</a></div>
+        <div class="hash"><b>Reactive (Lasna)</b><br><a href="https://lasna.reactscan.net/tx/0xb3cfa7d9f3eaebcdd97b3f1a380c017dad4f8993dbce408bde75af6f80f8b896" target="_blank" rel="noopener">0xb3cfa7d9f3eaebcdd97b3f1a380c017dad4f8993dbce408bde75af6f80f8b896</a></div>
+        <div class="hash"><b>Callback</b><br><a href="https://base-sepolia.blockscout.com/tx/0xa21812025e002e809cd38ef9289720b0be0c3dbe8bf4f58243dbcde8a90cc432" target="_blank" rel="noopener">0xa21812025e002e809cd38ef9289720b0be0c3dbe8bf4f58243dbcde8a90cc432</a></div>
+      </div>
+      <div class="loop">
+        <h3>Loop 2 · answered <span class="lat2">in 1 s</span></h3>
+        <p>Rival bid 0.0002 ETH. BidGuard countered at 0.00025 ETH from the budget.</p>
+        <div class="hash"><b>Rival bid</b><br><a href="https://base-sepolia.blockscout.com/tx/0x86e774bffa064d4bcdcb388d256a23ddd5911978343a62d169521b60e0419b93" target="_blank" rel="noopener">0x86e774bffa064d4bcdcb388d256a23ddd5911978343a62d169521b60e0419b93</a></div>
+        <div class="hash"><b>Reactive (Lasna)</b><br><a href="https://lasna.reactscan.net/tx/0x3f58110e1a42a5a00727720a3707c050d9437a2ad34f18ac8cda00e6662fe453" target="_blank" rel="noopener">0x3f58110e1a42a5a00727720a3707c050d9437a2ad34f18ac8cda00e6662fe453</a></div>
+        <div class="hash"><b>Callback</b><br><a href="https://base-sepolia.blockscout.com/tx/0x622c0116d8bfaf738eec6f3c1a636769e039348cf07b4f6573a1359eb3293a03" target="_blank" rel="noopener">0x622c0116d8bfaf738eec6f3c1a636769e039348cf07b4f6573a1359eb3293a03</a></div>
+      </div>
+      <div class="loop">
+        <h3>Loop 3 · stood down <span class="lat2">in 2 s</span></h3>
+        <p>Rival bid 0.0005 ETH. The next bid, 0.00055 ETH, would break the 0.0005 ETH cap, so the guard recorded a skip instead of bidding.</p>
+        <div class="hash"><b>Rival bid</b><br><a href="https://base-sepolia.blockscout.com/tx/0x7ae8c6bb656b0f8852ed8f48597121d1acdc38ef1e4bbbe6b183837e94b07a34" target="_blank" rel="noopener">0x7ae8c6bb656b0f8852ed8f48597121d1acdc38ef1e4bbbe6b183837e94b07a34</a></div>
+        <div class="hash"><b>Reactive (Lasna)</b><br><a href="https://lasna.reactscan.net/tx/0xd5ae36b0f2f4b075a10ea54fa1a2c4a083f699a4669468310938bf17bf149f3c" target="_blank" rel="noopener">0xd5ae36b0f2f4b075a10ea54fa1a2c4a083f699a4669468310938bf17bf149f3c</a></div>
+        <div class="hash"><b>Callback</b><br><a href="https://base-sepolia.blockscout.com/tx/0xc2e71b812b1ab45277a165797744be5a70a748bedd79207a02972a8ee84e6b4a" target="_blank" rel="noopener">0xc2e71b812b1ab45277a165797744be5a70a748bedd79207a02972a8ee84e6b4a</a></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><h2>Contracts</h2><span class="sub">all four verified on Sourcify, exact match</span></div>
+    <div class="rule"></div>
+    <div class="contracts">
+      <div class="contract">
+        <h3>AuctionHouse</h3><div class="chain">Base Sepolia · the auction</div>
+        <p class="role">Runs the lot, enforces the fixed 0.00005 ETH bid step, holds outbid refunds.</p>
+        <div class="addr">0xDeedfc8fC9b3B698a1a3bBc5793C5Bd1fb15fC3C</div>
+        <a class="chip" href="https://base-sepolia.blockscout.com/address/0xDeedfc8fC9b3B698a1a3bBc5793C5Bd1fb15fC3C" target="_blank" rel="noopener">Explorer</a>
+        <a class="chip verified" href="https://repo.sourcify.dev/contracts/full_match/84532/0xDeedfc8fC9b3B698a1a3bBc5793C5Bd1fb15fC3C" target="_blank" rel="noopener">Sourcify verified</a>
+      </div>
+      <div class="contract">
+        <h3>BidVault</h3><div class="chain">Base Sepolia · the budget</div>
+        <p class="role">Holds each bidder's budget and cap. Only the executor can spend from it.</p>
+        <div class="addr">0x2c444D58E147d37d16FE5Ab8c2ABBC657ECbF168</div>
+        <a class="chip" href="https://base-sepolia.blockscout.com/address/0x2c444D58E147d37d16FE5Ab8c2ABBC657ECbF168" target="_blank" rel="noopener">Explorer</a>
+        <a class="chip verified" href="https://repo.sourcify.dev/contracts/full_match/84532/0x2c444D58E147d37d16FE5Ab8c2ABBC657ECbF168" target="_blank" rel="noopener">Sourcify verified</a>
+      </div>
+      <div class="contract">
+        <h3>BidGuardReactive</h3><div class="chain">Reactive Lasna · the watcher</div>
+        <p class="role">Subscribed to BidPlaced. Fires a callback the moment a rival outbids the watched bidder.</p>
+        <div class="addr">0xb454Cb941D40dc12DAfBdAAb0fA25af7f9C8e991</div>
+        <a class="chip" href="https://lasna.reactscan.net/address/0xb454Cb941D40dc12DAfBdAAb0fA25af7f9C8e991" target="_blank" rel="noopener">Explorer</a>
+        <a class="chip verified" href="https://repo.sourcify.dev/contracts/full_match/5318007/0xb454Cb941D40dc12DAfBdAAb0fA25af7f9C8e991" target="_blank" rel="noopener">Sourcify verified</a>
+      </div>
+      <div class="contract">
+        <h3>BidExecutor</h3><div class="chain">Base Sepolia · the answer</div>
+        <p class="role">Receives the callback and places the counter-bid, or records the skip at the cap.</p>
+        <div class="addr">0x9Aa3f74a3d492ECFd6C1517DDb51C63c5c27E3a5</div>
+        <a class="chip" href="https://base-sepolia.blockscout.com/address/0x9Aa3f74a3d492ECFd6C1517DDb51C63c5c27E3a5" target="_blank" rel="noopener">Explorer</a>
+        <a class="chip verified" href="https://repo.sourcify.dev/contracts/full_match/84532/0x9Aa3f74a3d492ECFd6C1517DDb51C63c5c27E3a5" target="_blank" rel="noopener">Sourcify verified</a>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>BidGuard · built for the Every Second Counts track, Reactive Omni Buildathon</span>
+    <span>Testnet demo: one auction, one watched bidder, rival bids from a second wallet of the same builder.</span>
+  </footer>
+</div>
+
+<!-- ethers v6 is loaded ONLY as an ES module via importmap (UMD loading silently breaks live data). -->
+<script type="importmap">
+{ "imports": { "ethers": "https://cdn.jsdelivr.net/npm/ethers@6.13.4/+esm" } }
+</script>
+<script type="module">
+import { ethers } from "ethers";
+
+const AUCTION  = "0xDeedfc8fC9b3B698a1a3bBc5793C5Bd1fb15fC3C";
+const VAULT    = "0x2c444D58E147d37d16FE5Ab8c2ABBC657ECbF168";
+const EXECUTOR = "0x9Aa3f74a3d492ECFd6C1517DDb51C63c5c27E3a5";
+const USER     = "0x755A0Cc89D400c1A08B2549c0CF8b72792E8864A";
+const RIVAL    = "0x9C43b50B3C2e86aC8d50C7D826C4CeeBDAE70BF0";
+const AUCTION_DEPLOY_BLOCK = 67151716;
+const EXECUTOR_DEPLOY_BLOCK = 67151975;
+const RPCS = ["https://sepolia.base.org", "https://base-sepolia-rpc.publicnode.com"];
+const BASESCAN = "https://base-sepolia.blockscout.com/tx/";
+
+const AUCTION_ABI = [
+  "function lotName() view returns (string)",
+  "function highestBid() view returns (uint256)",
+  "function highestBidder() view returns (address)",
+  "function bidCount() view returns (uint256)",
+  "function minNextBid() view returns (uint256)",
+  "function endTime() view returns (uint256)",
+  "function pendingReturns(address) view returns (uint256)",
+  "event BidPlaced(address indexed bidder, uint256 amount, uint256 timestamp)"
+];
+const VAULT_ABI = [
+  "function balanceOf(address) view returns (uint256)",
+  "function capOf(address) view returns (uint256)"
+];
+const EXECUTOR_ABI = [
+  "event AutoBidPlaced(address indexed user, uint256 amount, uint256 rivalAmount)",
+  "event AutoBidSkipped(address indexed user, uint256 nextBid, uint256 cap, string reason)"
+];
+
+const $ = (id) => document.getElementById(id);
+const short = (a) => a.slice(0, 6) + "…" + a.slice(-4);
+const fmtEth = (wei) => {
+  const s = ethers.formatEther(wei);
+  const [i, f = ""] = s.split(".");
+  const frac = f.replace(/0+$/, "").padEnd(2, "0").slice(0, 6);
+  return i + "." + frac;
+};
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const when = (ts) => new Date(Number(ts) * 1000).toLocaleString();
+
+let provider = null;
+const providerCache = new Map();
+function providerFor(url) {
+  if (!providerCache.has(url)) providerCache.set(url, new ethers.JsonRpcProvider(url, 84532));
+  return providerCache.get(url);
+}
+async function connect() {
+  for (const url of RPCS) {
+    try {
+      const p = providerFor(url);
+      const n = await p.getBlockNumber();
+      if (n > 0) { provider = p; return p; }
+    } catch (e) { /* try next RPC */ }
+  }
+  $("statusDot").className = "dot err";
+  $("statusText").textContent = "RPC unreachable, check connection and refresh";
+  return null;
+}
+
+// Public RPCs cap eth_getLogs ranges very differently (publicnode 50000 blocks,
+// sepolia.base.org only 200), so log reads try each endpoint with its own chunk size.
+const LOG_SOURCES = [
+  { url: "https://base-sepolia-rpc.publicnode.com", chunk: 40000 },
+  { url: "https://sepolia.base.org", chunk: 190 }
+];
+async function getLogsChunked(address, topic0, fromBlock) {
+  let lastErr = null;
+  for (const src of LOG_SOURCES) {
+    try {
+      const p = providerFor(src.url);
+      const latest = await p.getBlockNumber();
+      const out = [];
+      for (let s = fromBlock; s <= latest; s += src.chunk) {
+        const logs = await p.getLogs({ address, topics: [topic0], fromBlock: s, toBlock: Math.min(s + src.chunk - 1, latest) });
+        out.push(...logs);
+      }
+      return out;
+    } catch (e) { lastErr = e; /* try the next endpoint */ }
+  }
+  throw lastErr || new Error("all log endpoints failed");
+}
+
+async function load() {
+  const btn = $("refreshBtn");
+  btn.disabled = true;
+  const err = $("errBox");
+  err.style.display = "none";
+  if (!provider) await connect();
+  if (!provider) { btn.disabled = false; return; }
+  try {
+    const auction = new ethers.Contract(AUCTION, AUCTION_ABI, provider);
+    const vault = new ethers.Contract(VAULT, VAULT_ABI, provider);
+    const [lotName, highBid, highBidder, bidCount, minNext, endTime, budget, cap, returns] = await Promise.all([
+      auction.lotName(), auction.highestBid(), auction.highestBidder(), auction.bidCount(),
+      auction.minNextBid(), auction.endTime(), vault.balanceOf(USER), vault.capOf(USER),
+      auction.pendingReturns(USER)
+    ]);
+    $("lotName").textContent = lotName;
+    $("stHighBid").textContent = fmtEth(highBid);
+    $("stHighBidder").textContent = short(highBidder);
+    $("stHighBidderTag").textContent =
+      highBidder.toLowerCase() === RIVAL.toLowerCase() ? "(the rival bidder)" :
+      highBidder.toLowerCase() === USER.toLowerCase() ? "(the guarded bidder)" : "";
+    $("stBidCount").textContent = bidCount.toString();
+    $("stMinNext").textContent = fmtEth(minNext);
+    $("stEndTime").textContent = new Date(Number(endTime) * 1000).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+    $("gUser").textContent = short(USER);
+    $("gBudget").textContent = fmtEth(budget);
+    $("gCap").textContent = fmtEth(cap);
+    $("gReturns").textContent = fmtEth(returns);
+
+    const aIface = new ethers.Interface(AUCTION_ABI);
+    const eIface = new ethers.Interface(EXECUTOR_ABI);
+    const bidTopic = aIface.getEvent("BidPlaced").topicHash;
+    const placedTopic = eIface.getEvent("AutoBidPlaced").topicHash;
+    const skippedTopic = eIface.getEvent("AutoBidSkipped").topicHash;
+
+    const [bidLogs, placedLogs, skippedLogs] = await Promise.all([
+      getLogsChunked(AUCTION, bidTopic, AUCTION_DEPLOY_BLOCK),
+      getLogsChunked(EXECUTOR, placedTopic, EXECUTOR_DEPLOY_BLOCK),
+      getLogsChunked(EXECUTOR, skippedTopic, EXECUTOR_DEPLOY_BLOCK)
+    ]);
+
+    const bids = bidLogs.map((l) => {
+      const p = aIface.parseLog(l);
+      return { bidder: p.args.bidder, amount: p.args.amount, ts: Number(p.args.timestamp), block: l.blockNumber, tx: l.transactionHash };
+    }).sort((a, b) => a.block - b.block);
+
+    const autos = [
+      ...placedLogs.map((l) => { const p = eIface.parseLog(l); return { kind: "placed", amount: p.args.amount, rivalAmount: p.args.rivalAmount, block: l.blockNumber, tx: l.transactionHash }; }),
+      ...skippedLogs.map((l) => { const p = eIface.parseLog(l); return { kind: "skipped", nextBid: p.args.nextBid, cap: p.args.cap, reason: p.args.reason, block: l.blockNumber, tx: l.transactionHash }; })
+    ].sort((a, b) => a.block - b.block);
+
+    // pair each reaction with the rival bid that triggered it, in order
+    const rivalBids = bids.filter((b) => b.bidder.toLowerCase() === RIVAL.toLowerCase());
+    const blockTs = {};
+    for (const a of autos) {
+      const blk = await provider.getBlock(a.block);
+      blockTs[a.block] = blk ? blk.timestamp : 0;
+    }
+    let ri = 0;
+    const reactionRows = autos.map((a) => {
+      let trig = null;
+      while (ri < rivalBids.length) {
+        if (rivalBids[ri].block < a.block) { trig = rivalBids[ri]; ri++; break; }
+        break;
+      }
+      const lat = trig && blockTs[a.block] ? blockTs[a.block] - trig.ts : null;
+      return { a, trig, lat };
+    }).reverse();
+
+    $("reactions").innerHTML = reactionRows.length ? reactionRows.map(({ a, trig, lat }) => {
+      const title = a.kind === "placed" ? "Counter-bid placed" : "Stood down at the cap";
+      const detail = a.kind === "placed"
+        ? `Rival bid ${trig ? fmtEth(trig.amount) : fmtEth(a.rivalAmount)} ETH, answered with ${fmtEth(a.amount)} ETH from the budget.`
+        : `Next bid would have been ${fmtEth(a.nextBid)} ETH, over the ${fmtEth(a.cap)} ETH cap. Skip recorded on-chain: ${esc(a.reason)}.`;
+      return `<div class="react-row">
+        <div class="lat"><div class="n">${lat !== null ? lat : "…"}</div><div class="u">seconds</div></div>
+        <div class="body">
+          <div class="t">${title} <span class="badge ${a.kind === "placed" ? "auto" : "skip"}">${a.kind === "placed" ? "AutoBidPlaced" : "AutoBidSkipped"}</span></div>
+          <div class="d">${detail}</div>
+          <div class="d mono">${when(blockTs[a.block])} · <a href="${BASESCAN}${a.tx}" target="_blank" rel="noopener">callback tx ${short(a.tx)}</a></div>
+        </div>
+      </div>`;
+    }).join("") : `<div class="empty">No reactions yet.</div>`;
+
+    const rows = [...bids].reverse();
+    $("ledgerBody").innerHTML = rows.length ? rows.map((b) => {
+      const isRival = b.bidder.toLowerCase() === RIVAL.toLowerCase();
+      const isUser = b.bidder.toLowerCase() === USER.toLowerCase();
+      const kind = isUser ? `<span class="badge auto">BidGuard auto-bid</span>` : isRival ? `<span class="badge rival">Rival bid</span>` : `<span class="badge rival">Bid</span>`;
+      const who = isRival ? "Rival" : isUser ? "Guarded bidder" : short(b.bidder);
+      return `<tr>
+        <td class="mono">${when(b.ts)}</td>
+        <td>${who} <span class="mono" style="color:var(--mut)">${short(b.bidder)}</span></td>
+        <td>${kind}</td>
+        <td class="amt">${fmtEth(b.amount)} ETH</td>
+        <td class="mono"><a href="${BASESCAN}${b.tx}" target="_blank" rel="noopener">${short(b.tx)}</a></td>
+      </tr>`;
+    }).join("") : `<tr><td colspan="5" class="empty">No bids yet.</td></tr>`;
+
+    const n = await provider.getBlockNumber();
+    $("statusDot").className = "dot on";
+    $("statusText").textContent = "live · Base Sepolia block " + n.toLocaleString();
+  } catch (e) {
+    err.style.display = "block";
+    err.textContent = "Reading the auction failed (" + (e.shortMessage || e.message || e) + "). Try Refresh in a few seconds, public RPCs rate-limit occasionally.";
+    $("statusDot").className = "dot err";
+    $("statusText").textContent = "live read failed";
+  }
+  btn.disabled = false;
+}
+
+$("refreshBtn").addEventListener("click", load);
+load();
+</script>
+</body>
+</html>
