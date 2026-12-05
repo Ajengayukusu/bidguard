@@ -65,6 +65,46 @@ Rival bid 0.0005 ETH. The next bid would have been 0.00055 ETH, over the 0.0005 
 
 Final state after the loops, re-read from the chain: highest bid 0.0005 ETH held by the rival, 5 bids in total (3 rival, 2 automatic), guarded budget 0.0008 ETH remaining, 0.0004 ETH of outbid refunds waiting for the guarded bidder in the auction, debt 0 on both the reactive contract and the executor. Exactly 3 `CallbackRequested` events fired on Lasna, one per rival bid: the guard never reacted to its own counter-bids.
 
+## Settlement proof: a second, short auction settled live, 5 Dec 2026
+
+The demo auction above runs for 365 days, so settlement was proven separately, on a second contract set deployed for this purpose on 5 Dec 2026: the same four contracts, a 12-minute lot ("Lot 002, Settlement Proof Badge"), a 0.0006 ETH budget and the same 0.0005 ETH cap. All four are verified on Sourcify with an exact match (creation and runtime). The machine-readable record is [settlement_result.json](settlement_result.json).
+
+| Contract | Chain | Address |
+|---|---|---|
+| AuctionHouse (proof) | Base Sepolia (84532) | [0x052c33F5136E93cF245FB13e9A0CFD2b47135710](https://base-sepolia.blockscout.com/address/0x052c33F5136E93cF245FB13e9A0CFD2b47135710) |
+| BidVault (proof) | Base Sepolia (84532) | [0x1F851B0286e324Da74e9f79d81088d1e950F24cc](https://base-sepolia.blockscout.com/address/0x1F851B0286e324Da74e9f79d81088d1e950F24cc) |
+| BidGuardReactive (proof) | Reactive Lasna (5318007) | [0xd2Ec848FDdff417aAb885f3706261B341c65EB86](https://lasna.reactscan.net/address/0xd2Ec848FDdff417aAb885f3706261B341c65EB86) |
+| BidExecutor (proof) | Base Sepolia (84532) | [0xaF09563dca688d02bEE4A96AbD53D6f8a9EE3cd6](https://base-sepolia.blockscout.com/address/0xaF09563dca688d02bEE4A96AbD53D6f8a9EE3cd6) |
+
+### Proof loop 1 · answered in 1 s
+
+Rival bid 0.0001 ETH. BidGuard countered at 0.00015 ETH from the budget (`AutoBidPlaced`).
+
+- Rival bid (Base Sepolia): [0x782f6e04ad963c9d0d691e960c1ceffd6bde90d6109ed679cb8bc34762896674](https://base-sepolia.blockscout.com/tx/0x782f6e04ad963c9d0d691e960c1ceffd6bde90d6109ed679cb8bc34762896674)
+- Reactive (Lasna): [0xab19f80459b432c2945ee8c54e9024577a0b9ff3b78494ebb0beac32529e92fb](https://lasna.reactscan.net/tx/0xab19f80459b432c2945ee8c54e9024577a0b9ff3b78494ebb0beac32529e92fb)
+- Callback (Base Sepolia): [0xc62fcd5078cf84bd0f185b90c6ba0ac9698b372a7ccf2d6cfe49dd0ec9b23b73](https://base-sepolia.blockscout.com/tx/0xc62fcd5078cf84bd0f185b90c6ba0ac9698b372a7ccf2d6cfe49dd0ec9b23b73)
+
+### Proof loop 2 · answered in 1 s
+
+Rival bid 0.0002 ETH. BidGuard countered at 0.00025 ETH from the budget (`AutoBidPlaced`).
+
+- Rival bid (Base Sepolia): [0x85bb548b5c98360f234ea64c3029f92d7f0a4ffe14661cba368b8782dee49a54](https://base-sepolia.blockscout.com/tx/0x85bb548b5c98360f234ea64c3029f92d7f0a4ffe14661cba368b8782dee49a54)
+- Reactive (Lasna): [0xbba640d15c5e36ee8ccadb8e5ee3c6905600986e8d62918a7ec25c544594f182](https://lasna.reactscan.net/tx/0xbba640d15c5e36ee8ccadb8e5ee3c6905600986e8d62918a7ec25c544594f182)
+- Callback (Base Sepolia): [0xa5f3a17ec07a9a81dfb11f84dd5b4d9cab1afb3772408f0b96a41cae95c540a9](https://base-sepolia.blockscout.com/tx/0xa5f3a17ec07a9a81dfb11f84dd5b4d9cab1afb3772408f0b96a41cae95c540a9)
+
+### Settlement and refund pulls
+
+After the lot ended, `settle()` ran on-chain: `AuctionSettled`, winner the guarded bidder, and the winning bid of 0.00025 ETH was paid to the auction owner (the project wallet that deployed the auction). The payout reconciles to the wei once the OP-stack L1 fee in the receipt is counted.
+
+- Settle (Base Sepolia): [0xb922fd9dc00b82f35a0850202f4cbfe644b571ece6753f5f7a7f87c26b067b54](https://base-sepolia.blockscout.com/tx/0xb922fd9dc00b82f35a0850202f4cbfe644b571ece6753f5f7a7f87c26b067b54)
+
+Both refund pulls were exercised afterwards: the rival withdrew 0.0003 ETH and the guarded bidder withdrew 0.00015 ETH.
+
+- Rival withdrawal (Base Sepolia): [0x14ad6028e12380d94952248484e1bf9e0de79b45f2e23e666d1c9b783a86ec05](https://base-sepolia.blockscout.com/tx/0x14ad6028e12380d94952248484e1bf9e0de79b45f2e23e666d1c9b783a86ec05)
+- Guarded bidder withdrawal (Base Sepolia): [0x71285233154f5e31e761f23045e737781c9e4d085721af2c4580f789e78433f8](https://base-sepolia.blockscout.com/tx/0x71285233154f5e31e761f23045e737781c9e4d085721af2c4580f789e78433f8)
+
+Final state of the proof auction: settled, 4 bids in total, contract balance 0, no refunds outstanding, 0.0002 ETH of the proof budget unspent, debt 0 on both the proof reactive contract and the proof executor. The original four contracts were only read during the proof, never written; their state before and after is identical.
+
 ## Demo scoping, stated honestly
 
 - **Testnet only.** Everything runs on Base Sepolia and Reactive Lasna with testnet funds. No mainnet assets are involved.
@@ -72,7 +112,7 @@ Final state after the loops, re-read from the chain: highest bid 0.0005 ETH held
 - **One watched bidder.** `BidGuardReactive` is constructed watching one bidder in this one auction. `AuctionHouse` and `BidVault` are fully multi-user; a production deployment runs one reactive watcher per guarded bidder, the standard per-user pattern on Reactive.
 - **The rival is ours.** Rival bids come from a second, separate wallet created by the same builder for this demo, funded with 0.002 ETH of testnet funds. They are real transactions from a different address and a different key, but no third party is involved.
 - **Fixed bid step.** The auction uses a fixed increment of 0.00005 ETH rather than percentage bidding. The executor uses the same rule to compute counter-bids.
-- **Settlement is unit-tested, not exercised live.** `AuctionHouse.settle()` exists and is covered by tests; the demo auction runs for 365 days, so no settlement transaction is part of the live proof.
+- **Settlement is proven live.** `AuctionHouse.settle()` was exercised end to end on 5 Dec 2026 on a second, short contract set (see the settlement proof above): the winning bid was paid out and both refund pulls were withdrawn. The demo auction above still runs its 365 days and remains unsettled by design.
 
 ## Repository layout
 
@@ -82,6 +122,7 @@ Final state after the loops, re-read from the chain: highest bid 0.0005 ETH held
 - `docs/` · the live dashboard (static page, reads the chain at runtime with ethers.js, no build step).
 - `deployment.json` · addresses, funding transactions, wiring, and final state.
 - `loops_result.json` · the machine-checked record of the three live loops (16 of 16 checks pass).
+- `settlement_result.json` · the machine-readable record of the live settlement proof on the second contract set (deployments, two proof loops, settle, both refund withdrawals, final state, and the original set's unchanged before and after snapshots).
 - `build-log.md` · the full Phase 1 build record, including funding chain and measured Reactive Network costs.
 
 ## Run the tests
